@@ -12,7 +12,7 @@ public class DeliveryFeeCalculator {
         if (distanceKm < 1 || distanceKm > MAX_DISTANCE_KM) {
             throw new IllegalArgumentException("Outside the delivery zone: " + distanceKm + " km");
         }
-        if (subtotalPiastres > FREE_DELIVERY_FROM) {
+        if (subtotalPiastres >= FREE_DELIVERY_FROM) {
             return 0;
         }
         if (distanceKm <= 3) {
