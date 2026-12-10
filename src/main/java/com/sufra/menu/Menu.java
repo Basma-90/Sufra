@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Collections;
 
 /**
  * The kitchen's menu. For now it is a fixed-size array searched with a loop.
@@ -44,7 +45,7 @@ public class Menu {
     }
 
     public List<MenuItem> allItems() {
-        return List.copyOf(items.values());
+        return Collections.unmodifiableList(new ArrayList<>(items.values()));
     }
 
     List<MenuItem> itemsIn(Category category) {
@@ -56,6 +57,6 @@ public class Menu {
             }
         }
 
-        return List.copyOf(result);
+        return Collections.unmodifiableList(result);
     }
 }
