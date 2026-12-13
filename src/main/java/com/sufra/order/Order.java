@@ -2,6 +2,9 @@ package com.sufra.order;
 
 import com.sufra.common.Phone;
 import com.sufra.menu.MenuItem;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * A customer's order. Lines can be added only while it is PLACED.
@@ -13,8 +16,7 @@ public class Order {
 
     private final String id;
     private final Phone customer;
-    private final OrderLine[] lines = new OrderLine[MAX_LINES];
-    private int lineCount;
+    private final List<OrderLine> lines = new ArrayList<>(MAX_LINES);
     private OrderStatus status = OrderStatus.PLACED;
 
     public Order(String id, Phone customer) {
@@ -30,23 +32,35 @@ public class Order {
 
     public void addLine(MenuItem item, int quantity) {
         requireStatus(OrderStatus.PLACED, "add lines");
-        if (lineCount == MAX_LINES) {
+        if (lines.size() == MAX_LINES) {
             throw new IllegalStateException("An order can hold at most " + MAX_LINES + " lines");
         }
-        lines[lineCount++] = new OrderLine(item, quantity);
+        // if item exists in the order, we just increase its quantity
+        for(int i=0; i<lines.size(); i++){
+            OrderLine line = lines.get(i);
+            if(line.getItem().equals(item)){
+                int newQuantity = line.getQuantity() + quantity;
+                if(newQuantity > OrderLine.MAX_QUANTITY){
+                    throw new IllegalArgumentException("Total quantity for item " + item.getName() + " exceeds maximum of " + OrderLine.MAX_QUANTITY);
+                }
+                lines.set(i, new OrderLine(item, newQuantity));
+                return;
+            }
+        }
+        lines.add(new OrderLine(item, quantity));
     }
 
     public long subtotalPiastres() {
         long total = 0;
-        for (int i = 0; i < lineCount; i++) {
-            total = Math.addExact(total, lines[i].lineTotalPiastres());
+        for (OrderLine line : lines) {
+            total = Math.addExact(total, line.lineTotalPiastres());
         }
         return total;
     }
 
     public void startPreparing() {
         requireStatus(OrderStatus.PLACED, "start preparing");
-        if (lineCount == 0) {
+        if (lines.isEmpty()) {
             throw new IllegalStateException("Cannot prepare an empty order");
         }
         status = OrderStatus.PREPARING;
@@ -78,13 +92,17 @@ public class Order {
     public String getId()          { return id; }
     public Phone getCustomer()     { return customer; }
     public OrderStatus getStatus() { return status; }
-    public int getLineCount()      { return lineCount; }
-    public boolean isEmpty()       { return lineCount == 0; }
+    public int getLineCount()      { return lines.size(); }
+    public boolean isEmpty()       { return lines.isEmpty(); }
 
     public OrderLine getLine(int index) {
-        if (index < 0 || index >= lineCount) {
+        if (index < 0 || index >= lines.size()) {
             throw new IndexOutOfBoundsException("No line at index " + index);
         }
-        return lines[index];
+        return lines.get(index);
+    }
+
+    public List<OrderLine> getLines(){
+        return  Collections.unmodifiableList(lines);
     }
 }
