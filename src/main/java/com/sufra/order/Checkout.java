@@ -18,8 +18,8 @@ public class Checkout {
             throw new IllegalStateException("Cannot check out an empty order");
         }
         long subtotal = order.subtotalPiastres();
-        long discount = promos.discountFor(promoCode, subtotal);
         long fee = deliveryFees.feeFor(subtotal, distanceKm);   // free delivery is decided before the discount
+        long discount = promos.redeem(promoCode, subtotal, order.getCustomer());
         return new Receipt(subtotal, discount, fee);
     }
 }
