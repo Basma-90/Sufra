@@ -21,20 +21,34 @@ public class PromoEngine {
     public static final long MAX_DISCOUNT = 5_000L;  // EGP 50.00
 
     private final Map<Phone, Set<String>> usedByCustomer = new HashMap<>();
+    private final Map<String, PromoRule> rules = new HashMap<>();
+
+    public PromoEngine() {
+        register(SUFRA20, PromoRule.percentOff(PERCENT).cappedAt(MAX_DISCOUNT));
+    }
 
     /** No code (null or blank) means no discount. */
     public long discountFor(String code, long subtotalPiastres) {
         if (code == null || code.isBlank()) {
             return 0;
         }
-        if (!SUFRA20.equals(normalize(code))) {
+
+        String normalized = normalize(code);
+        PromoRule rule = rules.get(normalized);
+
+        if (rule == null) {
             throw new InvalidPromoException("Unknown promo code: " + code);
         }
+
         if (subtotalPiastres < MIN_ORDER) {
-            throw new InvalidPromoException("SUFRA20 needs an order of at least " + Egp.format(MIN_ORDER));
+            String message = String.format(
+                    "%s requires a minimum order of %s, but subtotal is %s",
+                    normalized, Egp.format(MIN_ORDER), Egp.format(subtotalPiastres));
+
+            throw new InvalidPromoException(message);
         }
-        long discount = subtotalPiastres * PERCENT / 100;
-        return Math.min(discount, MAX_DISCOUNT);
+
+        return rule.discountFor(subtotalPiastres);
     }
 
     /**
@@ -64,5 +78,19 @@ public class PromoEngine {
 
     private static String normalize(String code) {
         return code.trim().toUpperCase(Locale.ROOT);
+    }
+
+    public void register(String code, PromoRule rule) {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("code is required");
+        }
+        if (rule == null) {
+            throw new IllegalArgumentException("rule is required");
+        }
+        String normalized = normalize(code);
+        if (rules.containsKey(normalized)) {
+            throw new IllegalArgumentException("code already registered: " + normalized);
+        }
+        rules.put(normalized, rule);
     }
 }
