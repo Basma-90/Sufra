@@ -1,6 +1,7 @@
 package com.sufra.menu;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * The kitchen's menu. For now it is a fixed-size array searched with a loop.
@@ -46,12 +47,22 @@ public class Menu {
     }
 
     public List<MenuItem> itemsIn(Category category){
-        List<MenuItem> result=new ArrayList<>();
+        return search(item -> item.getCategory() == category);
+    }
+
+    List<MenuItem> search(Predicate<MenuItem> filter){
+        List<MenuItem> result = new ArrayList<>();
         for (MenuItem item : items.values()) {
-            if (item.getCategory() == category) {
+            if (filter.test(item)) {
                 result.add(item);
             }
         }
+        return Collections.unmodifiableList(result);
+    }
+
+    List<MenuItem> sortedBy(Comparator<MenuItem> order){
+        List<MenuItem> result = new ArrayList<>(items.values());
+        result.sort(order);
         return Collections.unmodifiableList(result);
     }
 
