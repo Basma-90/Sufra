@@ -3,22 +3,19 @@ package com.sufra.order;
 import com.sufra.common.Egp;
 
 /** What the customer pays, broken down. All amounts in piastres. */
-public final class Receipt {
-    private final long subtotal;
-    private final long discount;
-    private final long deliveryFee;
+public record Receipt(long subtotal, long discount, long deliveryFee) {
 
-    public Receipt(long subtotal, long discount, long deliveryFee) {
-        this.subtotal = subtotal;
-        this.discount = discount;
-        this.deliveryFee = deliveryFee;
+    public Receipt {
+        if (subtotal < 0 || discount < 0 || deliveryFee < 0) {
+            throw new IllegalArgumentException("Amounts cannot be negative");
+        }
+
+        if (discount > subtotal) {
+            throw new IllegalArgumentException("Discount " + Egp.format(discount) + " is more than the subtotal " + Egp.format(subtotal));
+        }
     }
 
-    public long getSubtotal()    { return subtotal; }
-    public long getDiscount()    { return discount; }
-    public long getDeliveryFee() { return deliveryFee; }
-
-    public long getTotal() {
+    public long total() {
         return subtotal - discount + deliveryFee;
     }
 
@@ -27,6 +24,6 @@ public final class Receipt {
         return "Subtotal " + Egp.format(subtotal)
                 + " | Discount " + Egp.format(discount)
                 + " | Delivery " + Egp.format(deliveryFee)
-                + " | Total " + Egp.format(getTotal());
+                + " | Total " + Egp.format(total());
     }
 }
